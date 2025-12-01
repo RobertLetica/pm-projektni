@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projektni Zadatak</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 { margin-bottom: 0.5rem; text-align: center; }
+        p.subtitle { text-align: center; color: #64748b; margin-bottom: 2rem; }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 5px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .tab-btn {
+            border: none;
+            background: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+        .card.active { display: block; }
+
+        .input-group { margin-bottom: 1.5rem; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+        
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1.1rem;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+            text-transform: uppercase; 
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .hint { font-size: 0.8rem; color: #64748b; margin-top: 5px; }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button.primary-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        button:hover { opacity: 0.9; }
+
+        #results-area { display: none; }
+        
+        .result-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .result-box h3 { margin-top: 0; font-size: 1rem; color: #475569; }
+        .result-value { font-family: monospace; font-size: 1.2rem; word-break: break-all; }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #cbd5e1;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-top: 1rem;
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 300px; }
+        th, td { padding: 10px; text-align: center; border-bottom: 1px solid var(--border); }
+        th { background: #f1f5f9; font-weight: 600; }
+        tr:last-child td { border-bottom: none; }
+        
+        .clickable-cell { cursor: pointer; user-select: none; background: #fff; }
+        .clickable-cell:hover { background: #f0f9ff; }
+        .clickable-cell.is-one { color: var(--success); font-weight: bold; }
+        .clickable-cell.is-zero { color: #cbd5e1; }
+
+        /* Prilagodba za mobitele */
+        @media (max-width: 600px) {
+            .action-row { flex-direction: column; }
+            button { width: 100%; }
+            
+            .copy-btn { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Projektni Zadatak</h1>
+    <p class="subtitle">
+        <span>Pojednostavi, pretvori i vizualiziraj logiku</span>
+        <br>
+        <span>Robert Letica i Adam Maršić</span> 
+    </p>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('formula')">Unos formule</button>
+        <button class="tab-btn" onclick="switchTab('table')">Unos tablice</button>
+    </div>
+
+    <div id="tab-formula" class="card active">
+        <div class="input-group">
+            <label for="formulaInput">Unesite Boolov izraz</label>
+            <input type="text" id="formulaInput" placeholder="npr. A + B(C' + A)" spellcheck="false">
+            <div class="hint">Podržava: AND(&), OR(+), NOT(!, ~), XOR(^). Primjer: AB + !C</div>
+        </div>
+        <div class="action-row">
+            <button class="primary-btn" onclick="processFormula()">Analiziraj i minimiziraj</button>
+        </div>
+    </div>
+
+    <div id="tab-table" class="card">
+        <div class="input-group">
+            <label for="varsInput">Varijable (odvojene zarezom)</label>
+            <input type="text" id="varsInput" placeholder="A, B, C" value="A, B, C">
+        </div>
+        
+        <p style="font-size: 0.9rem; margin-bottom: 5px;">Kliknite na stupac <strong>Izlaz</strong> za promjenu 0/1:</p>
+        <div id="manualTableContainer" class="table-wrapper">
+            </div>
+
+        <div class="action-row" style="margin-top: 20px;">
+            <button class="primary-btn" onclick="processTableInput()">Generiraj formule</button>
+        </div>
+    </div>
+
+    <div id="results-area" class="card active" style="display:none;">
+        <h2>Rezultati</h2>
+
+        <div class="result-box">
+            <h3>Minimizirani izraz</h3>
+            <button class="copy-btn" onclick="copyToClipboard('minimizedOutput')">Kopiraj</button>
+            <div id="minimizedOutput" class="result-value">-</div>
+        </div>
+
+        <div class="input-group">
+            <label>Tablica istinitosti</label>
+            <div id="truthTableOutput" class="table-wrapper"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Unos Formule: Forsira velika slova za variable
+    document.getElementById('formulaInput').addEventListener('input', function(e) {
+        const start = this.selectionStart;
+        this.value = this.value.toUpperCase();
+        this.setSelectionRange(start, start);
+    });
+
+    // 2. Unos Varijabli: Velika slova + Auto-razmak
+    document.getElementById('varsInput').addEventListener('input', function(e) {
+        let start = this.selectionStart;
+        let newValue = this.value.toUpperCase();
+        
+        // Auto-umetanje razmaka nakon zareza
+        if (e.inputType === 'insertText' && (e.data === ',' || e.data === '，')) {
+            const left = newValue.substring(0, start);
+            const right = newValue.substring(start);
+            newValue = left + ' ' + right;
+            start++; // pomice kursor
+        }
+
+        this.value = newValue;
+        this.setSelectionRange(start, start);
+        
+        generateInputTable();
+    });
+
+    /* ============================
+        - # - # - Parser - # - # -
+       ============================ */
+    
+    function normalizeExpression(expr) {
+        let s = expr.toUpperCase();
+        
+        s = s.replace(/OR|∨|\+|\|\|/g, '|');
+        s = s.replace(/XOR|⊕|\!=/g, '^');
+        s = s.replace(/AND|∧|·|\*/g, '&');
+        s = s.replace(/NOT|¬|~/g, '!');
+        
+        s = s.replace(/\s+/g, '');
+        let prev;
+        do {
+            prev = s;
+            s = s.replace(/([A-Z0-9)])([A-Z!(])/g, '$1&$2');
+        } while (prev !== s);
+
+        return s;
+    }
+
+    function toPostfix(infix) {
+        const output = [];
+        const stack = [];
+        const precedence = { '!': 4, '&': 3, '^': 2, '|': 1, '(': 0 };
+
+        for (let i = 0; i < infix.length; i++) {
+            const char = infix[i];
+
+            if (/[A-Z0-9]/.test(char)) {
+                output.push(char);
+            } else if (char === '(') {
+                stack.push(char);
+            } else if (char === ')') {
+                while (stack.length && stack[stack.length - 1] !== '(') {
+                    output.push(stack.pop());
+                }
+                stack.pop();
+            } else if (['!', '&', '|', '^'].includes(char)) {
+                while (
+                    stack.length && 
+                    precedence[stack[stack.length - 1]] >= precedence[char] &&
+                    char !== '!'
+                ) {
+                    output.push(stack.pop());
+                }
+                stack.push(char);
+            }
+        }
+        while (stack.length) output.push(stack.pop());
+        return output;
+    }
+
+    function evaluatePostfix(postfix, context) {
+        const stack = [];
+        for (let token of postfix) {
+            if (/[A-Z0-9]/.test(token)) {
+                stack.push(context[token] ? 1 : 0);
+            } else if (token === '!') {
+                const a = stack.pop();
+                stack.push(a === 1 ? 0 : 1);
+            } else {
+                const b = stack.pop();
+                const a = stack.pop();
+                if (token === '&') stack.push((a & b));
+                else if (token === '|') stack.push((a | b));
+                else if (token === '^') stack.push((a ^ b));
+            }
+        }
+        return stack[0];
+    }
+
+    /* ===============================
+        MINIMIZATOR (Quine-McCluskey)
+       =============================== */
+    
+    function getVariables(postfix) {
+        const vars = new Set();
+        postfix.forEach(t => { if(/[A-Z]/.test(t)) vars.add(t); });
+        return Array.from(vars).sort();
+    }
+
+    function solveBoolean(rawInput) {
+        const normalized = normalizeExpression(rawInput);
+        const postfix = toPostfix(normalized);
+        const vars = getVariables(postfix);
+        
+        const minterms = [];
+        const truthTableData = [];
+
+        const rows = 1 << vars.length; 
+        for (let i = 0; i < rows; i++) {
+            const context = {};
+            vars.forEach((v, idx) => {
+                const shift = vars.length - 1 - idx;
+                context[v] = (i >> shift) & 1;
+            });
+
+            const result = evaluatePostfix(postfix, context);
+            truthTableData.push({ ...context, output: result });
+            if (result === 1) minterms.push(i);
+        }
+
+        return { vars, minterms, truthTableData };
+    }
+
+    function quineMcCluskey(minterms, vars) {
+        if (minterms.length === 0) return "0";
+        if (minterms.length === (1 << vars.length)) return "1";
+
+        const countOnes = n => n.toString(2).split('0').join('').length;
+        const isPowerOf2 = n => n && (n & (n - 1)) === 0;
+
+        let groups = [];
+        minterms.forEach(m => {
+            let ones = countOnes(m);
+            if (!groups[ones]) groups[ones] = [];
+            groups[ones].push({ val: m, mask: 0, used: false });
+        });
+
+        let primeImplicants = [];
+        
+        while (Object.keys(groups).length > 0) {
+            let nextGroups = {};
+            let addedToNext = false;
+
+            let groupKeys = Object.keys(groups).map(Number).sort((a,b)=>a-b);
+            
+            for (let i = 0; i < groupKeys.length; i++) {
+                let k1 = groupKeys[i];
+                let k2 = groupKeys[i+1];
+
+                if (!groups[k1]) continue;
+
+                if (k2 === undefined) continue;
+
+                for (let t1 of groups[k1]) {
+                    for (let t2 of groups[k2]) {
+                        if (t1.mask === t2.mask) {
+                            let diff = t1.val ^ t2.val;
+                            if (isPowerOf2(diff)) {
+                                t1.used = true;
+                                t2.used = true;
+                                
+                                let newMask = t1.mask | diff;
+                                let newVal = t1.val & t2.val;
+                                let ones = countOnes(newVal); 
+                                
+                                if (!nextGroups[ones]) nextGroups[ones] = [];
+                                let exists = nextGroups[ones].some(x => x.val === newVal && x.mask === newMask);
+                                if (!exists) {
+                                    nextGroups[ones].push({ val: newVal, mask: newMask, used: false });
+                                    addedToNext = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            for (let k of groupKeys) {
+                for (let term of groups[k]) {
+                    if (!term.used) primeImplicants.push(term);
+                }
+            }
+
+            groups = nextGroups;
+            if(!addedToNext) break;
+        }
+
+        let piTable = primeImplicants.map(pi => {
+            let covered = expandMask(pi.val, pi.mask, vars.length);
+            covered = covered.filter(c => minterms.includes(c));
+            return { pi, covered };
+        });
+
+        let finalPIs = [];
+        let coveredMinterms = new Set();
+        
+        let mintermCounts = {};
+        minterms.forEach(m => mintermCounts[m] = 0);
+        piTable.forEach(p => p.covered.forEach(m => mintermCounts[m]++));
+
+        piTable.forEach(p => {
+            let isEssential = p.covered.some(m => mintermCounts[m] === 1);
+            if (isEssential) {
+                finalPIs.push(p.pi);
+                p.covered.forEach(m => coveredMinterms.add(m));
+            }
+        });
+
+        let remainingMinterms = minterms.filter(m => !coveredMinterms.has(m));
+        while (remainingMinterms.length > 0) {
+            let bestPI = null;
+            let bestCount = -1;
+
+            piTable.forEach(p => {
+                let count = p.covered.filter(m => remainingMinterms.includes(m)).length;
+                if (count > bestCount) {
+                    bestCount = count;
+                    bestPI = p.pi;
+                }
+            });
+
+            if (bestPI) {
+                finalPIs.push(bestPI);
+                let newlyCovered = expandMask(bestPI.val, bestPI.mask, vars.length);
+                remainingMinterms = remainingMinterms.filter(m => !newlyCovered.includes(m));
+            } else {
+                break; 
+            }
+        }
+
+        let resultStr = finalPIs.map(pi => termToString(pi.val, pi.mask, vars)).join(' + ');
+        if (resultStr === "") resultStr = "0";
+
+        return resultStr;
+    }
+
+    function expandMask(val, mask, bits) {
+        let res = [val];
+        for (let i = 0; i < bits; i++) {
+            if ((mask >> i) & 1) {
+                let bitVal = (1 << i);
+                let currentLen = res.length;
+                for(let j=0; j<currentLen; j++){
+                    res[j] = res[j] & ~bitVal;
+                    res.push(res[j] | bitVal);
+                }
+            }
+        }
+        return res.sort((a,b)=>a-b);
+    }
+
+    function termToString(val, mask, vars) {
+        let s = "";
+        for (let i = 0; i < vars.length; i++) {
+            let shift = vars.length - 1 - i;
+            if (!((mask >> shift) & 1)) {
+                let bit = (val >> shift) & 1;
+                s += vars[i] + (bit ? "" : "'");
+            }
+        }
+        return s === "" ? "1" : s;
+    }
+
+    /* ===============
+       UI CONTROLLERS
+       =============== */
+    
+    function switchTab(mode) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.card').forEach(c => {
+            if (c.id !== 'results-area') c.style.display = 'none';
+        });
+        
+        event.target.classList.add('active');
+        document.getElementById(`tab-${mode}`).style.display = 'block';
+        document.getElementById('results-area').style.display = 'none';
+    }
+
+    function processFormula() {
+        const input = document.getElementById('formulaInput').value;
+        if (!input.trim()) return alert("Molimo unesite formulu.");
+
+        try {
+            const data = solveBoolean(input);
+            const minimized = quineMcCluskey(data.minterms, data.vars);
+            renderResults(minimized, data.truthTableData, data.vars);
+        } catch (e) {
+            alert("Greška pri analizi formule. Provjerite zagrade i operatore.");
+            console.error(e);
+        }
+    }
+
+    function generateInputTable() {
+        const rawVars = document.getElementById('varsInput').value;
+        let vars = rawVars.split(',').map(s => s.trim().toUpperCase()).filter(s => s);
+        
+        // Ukloni duplikate
+        vars = [...new Set(vars)];
+        
+        if (vars.length === 0 || vars.length > 6) return; 
+
+        const rows = 1 << vars.length;
+        let html = `<table><thead><tr>`;
+        vars.forEach(v => html += `<th>${v}</th>`);
+        html += `<th>Izlaz (Klik)</th></tr></thead><tbody>`;
+
+        for (let i = 0; i < rows; i++) {
+            html += `<tr>`;
+            vars.forEach((v, idx) => {
+                const shift = vars.length - 1 - idx;
+                html += `<td>${(i >> shift) & 1}</td>`;
+            });
+            html += `<td class="clickable-cell is-zero" onclick="toggleCell(this)" data-idx="${i}">0</td></tr>`;
+        }
+        html += `</tbody></table>`;
+        document.getElementById('manualTableContainer').innerHTML = html;
+    }
+
+    function toggleCell(cell) {
+        const current = cell.innerText;
+        if (current === '0') {
+            cell.innerText = '1';
+            cell.className = 'clickable-cell is-one';
+        } else {
+            cell.innerText = '0';
+            cell.className = 'clickable-cell is-zero';
+        }
+    }
+
+    function processTableInput() {
+        const rawVars = document.getElementById('varsInput').value;
+        let vars = rawVars.split(',').map(s => s.trim().toUpperCase()).filter(s => s);
+        
+        // Ukloni duplikate
+        vars = [...new Set(vars)];
+        
+        const cells = document.querySelectorAll('.clickable-cell');
+        const minterms = [];
+        const truthTableData = [];
+
+        cells.forEach(cell => {
+            const out = parseInt(cell.innerText);
+            const idx = parseInt(cell.getAttribute('data-idx'));
+            
+            const context = {};
+            vars.forEach((v, vIdx) => {
+                context[v] = (idx >> (vars.length - 1 - vIdx)) & 1;
+            });
+            
+            truthTableData.push({ ...context, output: out });
+            if (out === 1) minterms.push(idx);
+        });
+
+        const minimized = quineMcCluskey(minterms, vars);
+        renderResults(minimized, truthTableData, vars);
+    }
+
+    function renderResults(expression, tableData, vars) {
+        document.getElementById('results-area').style.display = 'block';
+        document.getElementById('minimizedOutput').innerText = expression;
+        
+        let html = `<table><thead><tr>`;
+        vars.forEach(v => html += `<th>${v}</th>`);
+        html += `<th>F</th></tr></thead><tbody>`;
+        
+        tableData.forEach(row => {
+            html += `<tr>`;
+            vars.forEach(v => html += `<td>${row[v]}</td>`);
+            html += `<td style="font-weight:bold; color:${row.output?'var(--success)':'#cbd5e1'}">${row.output}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('truthTableOutput').innerHTML = html;
+        
+        document.getElementById('results-area').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyToClipboard(elementId) {
+        const text = document.getElementById(elementId).innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Kopirano u međuspremnik!");
+        });
+    }
+
+    // Init
+    generateInputTable();
+</script>
+
+</body>
+</html>
